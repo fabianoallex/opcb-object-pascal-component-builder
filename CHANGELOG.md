@@ -55,7 +55,7 @@ the replacement. See [MIGRATING.md](MIGRATING.md).
 
 ### Tests
 
-- 13 new tests in both suites: Lazarus 258, Delphi 252, 0 failures, 0 leaks.
+- 14 new tests in both suites: Lazarus 259, Delphi 253, 0 failures, 0 leaks.
   The four FMX examples compile (Win32).
 - The README said 243/237 tests for v0.3.0; it had 245/239.
 

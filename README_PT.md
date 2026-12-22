@@ -328,8 +328,8 @@ Além dos trechos acima, a pasta [`examples/Builders`](examples/Builders) tem pr
 
 A OPCB tem uma suíte de regressão automatizada extensa, rodada a cada mudança contra **os dois** compiladores que a lib suporta, porque cada um pega uma classe diferente de bug. As duas falham quando há vazamento de memória: FastMM no Delphi, heaptrc no FPC.
 
-- **258 testes** na suíte Lazarus/FPC ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), FPCUnit. Rode com [`tests/Lazarus/run-tests.sh`](tests/Lazarus/run-tests.sh), que também falha se houver vazamento.
-- **252 testes** na suíte Delphi/VCL ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
+- **259 testes** na suíte Lazarus/FPC ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), FPCUnit. Rode com [`tests/Lazarus/run-tests.sh`](tests/Lazarus/run-tests.sh), que também falha se houver vazamento.
+- **253 testes** na suíte Delphi/VCL ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
 - 0 falhas, 0 erros, 0 vazamentos de memória nas duas, na última rodada completa.
 - O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda a suíte Lazarus no Linux (Lazarus 3.0, FPC 3.2.2, GTK2) a cada push e pull request, e compila o pacote e todos os exemplos Lazarus. A suíte Delphi é rodada à mão: o Delphi Community Edition não compila sem a IDE.
 - **O FMX não tem suíte automatizada.** Os exemplos FMX são compilados (Win32) para conferir que o FMX continua compilando, mas nada verifica como eles se comportam.

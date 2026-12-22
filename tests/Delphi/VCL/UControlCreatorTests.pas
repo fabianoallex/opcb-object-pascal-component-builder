@@ -159,6 +159,7 @@ type
     [Test] procedure TestGridSetDefaultHeightPlacesAndSizesControls;
     [Test] procedure TestGridBuilderHeightWinsOverSetDefaultHeight;
     [Test] procedure TestGridCloserClassDefaultWinsOverSetDefaultHeight;
+    [Test] procedure TestGridWithPropHeightIsNotPlacedWithDefaultHeight;
     [Test] procedure TestControlBuilderNewFillsTypedReference;
     [Test] procedure TestControlBuilderNewChainsLikeCreate;
     [Test] procedure TestSetOwnerAndParentDirectly;
@@ -4333,6 +4334,33 @@ begin
     Assert.IsNotNull(B, 'B should be filled');
     Assert.AreEqual('OK', B.Caption, 'Caption');
     Assert.AreEqual(77, B.Width, 'Width');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestGridWithPropHeightIsNotPlacedWithDefaultHeight;
+var
+  ControlCreator: TControlCreator;
+  E: TEdit;
+begin
+  // WithProp('Height') doesn't fill the builder's typed Height: the default
+  // must not be used to place it, or the cell is computed for 20 and the
+  // edit is built 24 high, off-center.
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetTopLeft(12, 12)
+      .SetDefaultHeight(20)
+      .GridInit(1, 1)
+        .GridSetCellWidthAndHeight(100, 28)
+        .GridCellStrechHorizontal
+        .Add(TControlBuilder.Create(TEdit, E).WithProp('Height', 24))
+      .GridFinish;
+
+    Assert.AreEqual(24, E.Height, 'Height: its WithProp height');
+    Assert.AreEqual(12 + 2, E.Top, 'Top: centered in the cell');
   finally
     ControlCreator.Free;
   end;

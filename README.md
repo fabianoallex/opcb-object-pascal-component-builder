@@ -328,8 +328,8 @@ Beyond the snippets above, the [`examples/Builders`](examples/Builders) folder h
 
 OPCB ships with an extensive automated regression suite, run on every change against **both** compilers this library supports, because the two catch different classes of bugs. Both fail on memory leaks: FastMM on Delphi, heaptrc on FPC.
 
-- **258 tests** on the Lazarus/FPC suite ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), FPCUnit. Run it with [`tests/Lazarus/run-tests.sh`](tests/Lazarus/run-tests.sh), which also fails on a leak.
-- **252 tests** on the Delphi/VCL suite ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
+- **259 tests** on the Lazarus/FPC suite ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), FPCUnit. Run it with [`tests/Lazarus/run-tests.sh`](tests/Lazarus/run-tests.sh), which also fails on a leak.
+- **253 tests** on the Delphi/VCL suite ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
 - 0 failures, 0 errors, 0 memory leaks on both, as of the last full run.
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the Lazarus suite on Linux (Lazarus 3.0, FPC 3.2.2, GTK2) on every push and pull request, and builds the package and every Lazarus example. The Delphi suite is run by hand: Delphi Community Edition can't build headless.
 - **FMX has no automated suite.** Its examples are compiled (Win32) to check that FMX still builds, but nothing checks how they behave.
