@@ -491,14 +491,13 @@ type
     function WithOnClick(AOnClick: TNotifyEvent): TSelf;
     function WithParent(AParent: TWinControl): TSelf;
     function IsPropSet(const APropName: string): Boolean;
-    // Diferente de WithOwner/WithName/WithTag/WithParent (ver comentário em
-    // TComponentBuilderBase), WithOwnerAndParent não colide com nenhum
-    // setter não-fluente existente (não há "procedure SetOwnerAndParent"
-    // implementando property de interface) - por isso, ao contrário dos
-    // outros, ele pode seguir a mesma depreciação já aplicada em
-    // TControlCreator.WithOwnerAndParent.
-    function WithOwnerAndParent(AOwner: TComponent; AParent: TWinControl): TSelf; deprecated 'Use SetOwnerAndParent instead';
-    function SetOwnerAndParent(AOwner: TComponent; AParent: TWinControl): TSelf;
+    // Naming rule (0.9 on): a builder configures the object it builds with
+    // With*; a creator configures its own state with Set*. So the fluent
+    // name here is WithOwnerAndParent, like every other builder method.
+    // SetOwnerAndParent only existed on the builder between 0.1 and 0.8, to
+    // mirror TControlCreator.SetOwnerAndParent; it goes in 1.0.
+    function WithOwnerAndParent(AOwner: TComponent; AParent: TWinControl): TSelf;
+    function SetOwnerAndParent(AOwner: TComponent; AParent: TWinControl): TSelf; deprecated 'Use WithOwnerAndParent instead (builders use With*, creators Set*)';
     property Parent: TWinControl read GetParent write SetParent;
     property Caption: TOptionalString read FCaption write FCaption;
     property Text: TOptionalString read FText write FText;
@@ -951,6 +950,11 @@ type
   // classe, nem para uma interface implementada diretamente por ela, sem
   // antes confirmar que o bug não volta a ocorrer.
   TControlCreatorHelper = class helper for TControlCreator
+  private
+    // What Break does (BreakLine or BreakColumn by the level's Direction),
+    // kept for SiblingSubLevel's ABreak now that Break is deprecated.
+    // Private, so it doesn't become Break under another name.
+    function BreakByDirection: TControlCreator;
   public
     // Fills the builder's position and size from the grid's next cell.
     // ACell/AHasCell return that cell so the caller can place the control
@@ -984,6 +988,10 @@ type
     function IsGridComputedPropName(const APropName: string): Boolean;
     function IsUnsupportedDefaultPropName(const APropName: string): Boolean;
     function ClassDistance(AClass, ATargetClass: TClass): Integer;
+    // The value of the SetDefaultProp default for APropName ('Width' or
+    // 'Height') that applies to AClass (closest class wins, then the last
+    // one registered), as a size. False when there is none.
+    function FindDefaultSize(AClass: TClass; const APropName: string; out ASize: Single): Boolean;
     function External(const AProc: TControlCreatorObjProc): TControlCreator; overload;
     function External(const AProc: TControlCreatorProc): TControlCreator; overload;
     function SetSpace(AVerticalSpace, AHorizontalSpace: Single): TControlCreator;
@@ -1044,14 +1052,32 @@ type
     function IncLeft(AIncLeft: Single): TControlCreator;
     function IncTopLeft(AIncTop, AIncLeft: Single): TControlCreator;
     function SetDirection(ADirection: TControlCreatorDirection): TControlCreator;
-    function SetControlHeight(AHeight: Single): TControlCreator;
-    function SetControlWidth(AWidth: Single): TControlCreator;
-    function SetControlWidthAndHeight(AWidth, AHeight: Single): TControlCreator;
-    function UnsetControlHeight: TControlCreator;
-    function UnsetControlWidth: TControlCreator;
-    function UnsetControlWidthAndHeight: TControlCreator;
+    // SetControlHeight/SetControlWidth force their size on every control of
+    // the level, over a WithHeight/WithWidth of the builder too (outside a
+    // grid), and a SubLevel doesn't inherit them. That is the one place
+    // where a level setting beats the builder, so they go in 1.0;
+    // SetDefaultHeight/SetDefaultWidth follow the SetDefaultProp rules.
+    function SetControlHeight(AHeight: Single): TControlCreator; deprecated 'Use SetDefaultHeight instead: the builder''s own size wins over it, and sub-levels inherit it';
+    function SetControlWidth(AWidth: Single): TControlCreator; deprecated 'Use SetDefaultWidth instead: the builder''s own size wins over it, and sub-levels inherit it';
+    function SetControlWidthAndHeight(AWidth, AHeight: Single): TControlCreator; deprecated 'Use SetDefaultWidthAndHeight instead: the builder''s own size wins over it, and sub-levels inherit it';
+    function UnsetControlHeight: TControlCreator; deprecated 'Use UnsetDefaultHeight instead';
+    function UnsetControlWidth: TControlCreator; deprecated 'Use UnsetDefaultWidth instead';
+    function UnsetControlWidthAndHeight: TControlCreator; deprecated 'Use UnsetDefaultWidthAndHeight instead';
     function SetDefaultProp(AClass: TClass; const APropName: string; const AValue: TValue): TControlCreator;
     function UnsetDefaultProps(AClass: TClass): TControlCreator;
+    // Removes the default of one property registered for exactly AClass.
+    function UnsetDefaultProp(AClass: TClass; const APropName: string): TControlCreator;
+    // SetDefaultProp(TControl, 'Height'/'Width', ...): every control of this
+    // level and its sub-levels gets this size unless its builder sets one
+    // (WithHeight, WithWidth, WithProp), or a default for a closer class
+    // does. In a grid it is the size a control is placed in its cell with
+    // when the grid doesn't stretch that dimension and the builder has none.
+    function SetDefaultHeight(AHeight: Single): TControlCreator;
+    function SetDefaultWidth(AWidth: Single): TControlCreator;
+    function SetDefaultWidthAndHeight(AWidth, AHeight: Single): TControlCreator;
+    function UnsetDefaultHeight: TControlCreator;
+    function UnsetDefaultWidth: TControlCreator;
+    function UnsetDefaultWidthAndHeight: TControlCreator;
     function GridInit(ARows, ACols: Integer): TControlCreator;
     function GridFinish: TControlCreator;
     function GridCellSpan(ACellSpan: Integer): TControlCreator;
@@ -1077,8 +1103,11 @@ type
     function GridReturnNumberOfCols(out ACols: Integer): TControlCreator;
     function BreakLine: TControlCreator; overload;
     function BreakColumn: TControlCreator; overload;
-    function Break: TControlCreator; overload;
-    function Break(AIncTopOrLeft: Single): TControlCreator; overload;
+    // Break follows the level's Direction (BreakLine when cpdHorizontal,
+    // BreakColumn when cpdVertical), which surprised more than one caller
+    // after a SetDirection(cpdVertical). It goes in 1.0: say which one.
+    function Break: TControlCreator; overload; deprecated 'Use BreakLine or BreakColumn instead (Break follows the Direction)';
+    function Break(AIncTopOrLeft: Single): TControlCreator; overload; deprecated 'Use BreakLine(AIncTop) or BreakColumn(AIncLeft) instead (Break follows the Direction)';
     function BreakLine(AIncTop: Single): TControlCreator; overload;
     function BreakColumn(AIncLeft: Single): TControlCreator; overload;
     {$IFDEF FRAMEWORK_FMX}
@@ -1204,15 +1233,15 @@ end;
 function TControlBuilderBase{$IFNDEF FPC}<TBuild, TSelf>{$ENDIF}.WithOwnerAndParent(
   AOwner: TComponent; AParent: TWinControl): TSelf;
 begin
-  Result := SetOwnerAndParent(AOwner, AParent);
+  Result := TSelf(Self);
+  WithOwner(AOwner);
+  WithParent(AParent);
 end;
 
 function TControlBuilderBase{$IFNDEF FPC}<TBuild, TSelf>{$ENDIF}.SetOwnerAndParent(
   AOwner: TComponent; AParent: TWinControl): TSelf;
 begin
-  Result := TSelf(Self);
-  WithOwner(AOwner);
-  WithParent(AParent);
+  Result := WithOwnerAndParent(AOwner, AParent);
 end;
 
 function TControlBuilderBase{$IFNDEF FPC}<TBuild, TSelf>{$ENDIF}.WithParent(
@@ -1315,7 +1344,7 @@ begin
   end;
 end;
 
-function TControlCreatorHelper.Break: TControlCreator;
+function TControlCreatorHelper.BreakByDirection: TControlCreator;
 begin
   Result := Self;
   if CurrentLevel.Direction = cpdHorizontal then
@@ -1324,10 +1353,15 @@ begin
     BreakColumn;
 end;
 
+function TControlCreatorHelper.Break: TControlCreator;
+begin
+  Result := BreakByDirection;
+end;
+
 function TControlCreatorHelper.Break(AIncTopOrLeft: Single): TControlCreator;
 begin
   Result := Self;
-  Self.Break;
+  BreakByDirection;
   if CurrentLevel.Direction = cpdHorizontal then
     IncTop(AIncTopOrLeft);
   if CurrentLevel.Direction = cpdVertical then
@@ -1572,7 +1606,9 @@ begin
 
     // The size a control is placed with, per dimension: the cell's when the
     // grid stretches that dimension; else the builder's; else the level's
-    // default (SetControlWidth/SetControlHeight). With none of them the
+    // default (SetControlWidth/SetControlHeight, deprecated); else the
+    // SetDefaultProp default for Width/Height of the control's class (what
+    // SetDefaultWidth/SetDefaultHeight register). With none of them the
     // builder is left without that size, so the control keeps its own (its
     // class default, or what AutoSize gives it), and PlaceControlInGridCell
     // positions it once it's built. Placing it as if it were 0 wide/high
@@ -1585,7 +1621,7 @@ begin
       W := AControlBuilder.Width.Value
     else if CurrentLevel.ControlWidth.HasValue then
       W := CurrentLevel.ControlWidth.Value
-    else
+    else if not FindDefaultSize(AControlBuilder.ObjectClass, 'Width', W) then
       HasW := False;
 
     HasH := True;
@@ -1596,7 +1632,7 @@ begin
       H := AControlBuilder.Height.Value
     else if CurrentLevel.ControlHeight.HasValue then
       H := CurrentLevel.ControlHeight.Value
-    else
+    else if not FindDefaultSize(AControlBuilder.ObjectClass, 'Height', H) then
       HasH := False;
 
     RControl := CurrentLevel.GridMode.AdjustRectForCellLayout(RCell, W, H);
@@ -2748,7 +2784,7 @@ function TControlCreatorHelper.SiblingSubLevel(ADirection: TControlCreatorDirect
 begin
   Result := SuperLevel;
   if ABreak then
-    Break;
+    BreakByDirection;
   SubLevel(ADirection, AGroupName);
 end;
 
@@ -2757,7 +2793,7 @@ function TControlCreatorHelper.SiblingSubLevel(AGroupName: string;
 begin
   Result := SuperLevel;
   if ABreak then
-    Break;
+    BreakByDirection;
   SubLevel(AGroupName);
 end;
 
@@ -2834,6 +2870,99 @@ begin
   for I := CurrentLevel.DefaultProps.Count - 1 downto 0 do
     if CurrentLevel.DefaultProps[I].TargetClass = AClass then
       CurrentLevel.DefaultProps.Delete(I);
+end;
+
+function TControlCreatorHelper.UnsetDefaultProp(AClass: TClass;
+  const APropName: string): TControlCreator;
+var
+  I: Integer;
+begin
+  Result := Self;
+  for I := CurrentLevel.DefaultProps.Count - 1 downto 0 do
+    if (CurrentLevel.DefaultProps[I].TargetClass = AClass)
+      and SameText(CurrentLevel.DefaultProps[I].Prop.PropName, APropName) then
+      CurrentLevel.DefaultProps.Delete(I);
+end;
+
+function TControlCreatorHelper.SetDefaultHeight(AHeight: Single): TControlCreator;
+begin
+  // Replaces an earlier one, so UnsetDefaultHeight removes it in one go.
+  UnsetDefaultProp(TControl, 'Height');
+  {$IFDEF FRAMEWORK_FMX}
+  Result := SetDefaultProp(TControl, 'Height', AHeight);
+  {$ELSE}
+  Result := SetDefaultProp(TControl, 'Height', Trunc(AHeight));
+  {$ENDIF}
+end;
+
+function TControlCreatorHelper.SetDefaultWidth(AWidth: Single): TControlCreator;
+begin
+  UnsetDefaultProp(TControl, 'Width');
+  {$IFDEF FRAMEWORK_FMX}
+  Result := SetDefaultProp(TControl, 'Width', AWidth);
+  {$ELSE}
+  Result := SetDefaultProp(TControl, 'Width', Trunc(AWidth));
+  {$ENDIF}
+end;
+
+function TControlCreatorHelper.SetDefaultWidthAndHeight(AWidth,
+  AHeight: Single): TControlCreator;
+begin
+  SetDefaultWidth(AWidth);
+  Result := SetDefaultHeight(AHeight);
+end;
+
+function TControlCreatorHelper.UnsetDefaultHeight: TControlCreator;
+begin
+  Result := UnsetDefaultProp(TControl, 'Height');
+end;
+
+function TControlCreatorHelper.UnsetDefaultWidth: TControlCreator;
+begin
+  Result := UnsetDefaultProp(TControl, 'Width');
+end;
+
+function TControlCreatorHelper.UnsetDefaultWidthAndHeight: TControlCreator;
+begin
+  UnsetDefaultWidth;
+  Result := UnsetDefaultHeight;
+end;
+
+function TControlCreatorHelper.FindDefaultSize(AClass: TClass;
+  const APropName: string; out ASize: Single): Boolean;
+var
+  K, Best, Distance, BestDistance: Integer;
+  Value: TValue;
+begin
+  ASize := 0;
+  Best := -1;
+  BestDistance := MaxInt;
+  // Same rule as ApplyDefaultProps: the closest class wins, and on a tie
+  // the last one registered (<=, in registration order).
+  for K := 0 to CurrentLevel.DefaultProps.Count - 1 do
+  begin
+    if not SameText(CurrentLevel.DefaultProps[K].Prop.PropName, APropName) then
+      Continue;
+    if not AClass.InheritsFrom(CurrentLevel.DefaultProps[K].TargetClass) then
+      Continue;
+    Distance := ClassDistance(AClass, CurrentLevel.DefaultProps[K].TargetClass);
+    if Distance <= BestDistance then
+    begin
+      Best := K;
+      BestDistance := Distance;
+    end;
+  end;
+  Result := Best >= 0;
+  if not Result then
+    Exit;
+
+  Value := CurrentLevel.DefaultProps[Best].Prop.Value;
+  if Value.Kind = tkFloat then
+    ASize := Value.AsExtended
+  else if Value.Kind in [tkInteger, tkInt64] then
+    ASize := Value.AsInt64
+  else
+    Result := False; // not a number: left to SetPropValue, which reports it
 end;
 
 function TControlCreatorHelper.GridInit(ARows, ACols: Integer): TControlCreator;
@@ -3388,7 +3517,7 @@ end;
 begin
   Result := SuperLevel;
   if ABreak then
-    Break;
+    BreakByDirection;
 
   {$IFDEF FPC}specialize{$ENDIF}
   SubLevel<TBuild>(AControlBuilder, AGroupName);
@@ -3419,7 +3548,7 @@ function TControlCreatorHelper.SiblingSubLevel<TBuild>(const AControlBuilder: {$
 begin
   Result := SuperLevel;
   if ABreak then
-    Break;
+    BreakByDirection;
   {$IFDEF FPC}specialize{$ENDIF} SubLevel<TBuild>(AControlBuilder, ADirection, AGroupName);
 end;
 

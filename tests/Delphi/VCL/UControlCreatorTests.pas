@@ -151,6 +151,14 @@ type
     [Test] procedure TestSetDefaultPropIgnoresTagNameOwner;
     [Test] procedure TestSetDefaultPropIgnoresParent;
     [Test] procedure TestSetDefaultPropIgnoresOnClick;
+    [Test] procedure TestSetDefaultHeightAppliesWhenBuilderHasNone;
+    [Test] procedure TestSetDefaultHeightIsInheritedBySubLevel;
+    [Test] procedure TestSetDefaultHeightCalledTwiceReplacesAndUnsetRemoves;
+    [Test] procedure TestUnsetDefaultPropRemovesOnlyThatProp;
+    [Test] procedure TestSetDefaultWidthAndHeight;
+    [Test] procedure TestGridSetDefaultHeightPlacesAndSizesControls;
+    [Test] procedure TestGridBuilderHeightWinsOverSetDefaultHeight;
+    [Test] procedure TestGridCloserClassDefaultWinsOverSetDefaultHeight;
     [Test] procedure TestSetOwnerAndParentDirectly;
     [Test] procedure TestSetParentDirectly;
     [Test] procedure TestGetControlGeneric;
@@ -4074,6 +4082,216 @@ begin
     ControlCreator.Free;
   end;
 end;
+
+function PanelClassDefaultHeight: Integer;
+var
+  P: TPanel;
+begin
+  P := TPanel.Create(nil);
+  try
+    Result := P.Height;
+  finally
+    P.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestSetDefaultHeightAppliesWhenBuilderHasNone;
+var
+  ControlCreator: TControlCreator;
+  P1, P2: TPanel;
+begin
+  // Unlike SetControlHeight, the builder's own height wins.
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetTopLeft(10, 20)
+      .SetDefaultHeight(33)
+      .Add(TControlBuilder.Create(TPanel, P1))
+      .Add(TControlBuilder.Create(TPanel, P2).WithHeight(44))
+    ;
+
+    Assert.AreEqual(33, P1.Height, 'P1: the default height');
+    Assert.AreEqual(44, P2.Height, 'P2: its builder''s height wins');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestSetDefaultHeightIsInheritedBySubLevel;
+var
+  ControlCreator: TControlCreator;
+  Container, P: TPanel;
+begin
+  // Unlike SetControlHeight, a SubLevel inherits it.
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetDefaultHeight(33)
+      .SubLevel(TControlBuilder.Create(TPanel, Container).WithHeight(200))
+        .Add(TControlBuilder.Create(TPanel, P))
+      .SuperLevel
+    ;
+
+    Assert.AreEqual(200, Container.Height, 'Container: its builder''s height');
+    Assert.AreEqual(33, P.Height, 'P, in the sub-level: the inherited default');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestSetDefaultHeightCalledTwiceReplacesAndUnsetRemoves;
+var
+  ControlCreator: TControlCreator;
+  P1, P2: TPanel;
+begin
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetDefaultHeight(33)
+      .SetDefaultHeight(35)
+      .Add(TControlBuilder.Create(TPanel, P1))
+      .UnsetDefaultHeight
+      .Add(TControlBuilder.Create(TPanel, P2))
+    ;
+
+    Assert.AreEqual(35, P1.Height, 'P1: the second default replaced the first');
+    Assert.AreEqual(PanelClassDefaultHeight, P2.Height, 'P2: no default left after UnsetDefaultHeight');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestUnsetDefaultPropRemovesOnlyThatProp;
+var
+  ControlCreator: TControlCreator;
+  P: TPanel;
+begin
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetDefaultProp(TPanel, 'Height', 33)
+      .SetDefaultProp(TPanel, 'Width', 44)
+      .UnsetDefaultProp(TPanel, 'Height')
+      .Add(TControlBuilder.Create(TPanel, P))
+    ;
+
+    Assert.AreEqual(44, P.Width, 'Width: still the default');
+    Assert.AreEqual(PanelClassDefaultHeight, P.Height, 'Height: its default was removed');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestSetDefaultWidthAndHeight;
+var
+  ControlCreator: TControlCreator;
+  P: TPanel;
+begin
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetDefaultWidthAndHeight(70, 30)
+      .Add(TControlBuilder.Create(TPanel, P))
+    ;
+
+    Assert.AreEqual(70, P.Width, 'Width');
+    Assert.AreEqual(30, P.Height, 'Height');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestGridSetDefaultHeightPlacesAndSizesControls;
+var
+  ControlCreator: TControlCreator;
+  E: array[0..3] of TEdit;
+  I: Integer;
+begin
+  // The same layout as with SetControlHeight(20) before GridInit
+  // (TestGridDefaultHeightSetBeforeGridInitReachesGridControls).
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetTopLeft(12, 12)
+      .SetDefaultHeight(20)
+      .GridInit(2, 2)
+        .GridSetCellWidthAndHeight(100, 28)
+        .GridCellStrechHorizontal
+        .Add(TControlBuilder.Create(TEdit, E[0]))
+        .Add(TControlBuilder.Create(TEdit, E[1]))
+        .Add(TControlBuilder.Create(TEdit, E[2]))
+        .Add(TControlBuilder.Create(TEdit, E[3]))
+      .GridFinish;
+
+    for I := 0 to 3 do
+    begin
+      Assert.AreEqual(20, E[I].Height, Format('edit %d: height', [I]));
+      Assert.AreEqual(12 + 28 * (I div 2) + 4, E[I].Top, Format('edit %d: top', [I]));
+    end;
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestGridBuilderHeightWinsOverSetDefaultHeight;
+var
+  ControlCreator: TControlCreator;
+  E0, E1: TEdit;
+begin
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetTopLeft(12, 12)
+      .SetDefaultHeight(20)
+      .GridInit(1, 2)
+        .GridSetCellWidthAndHeight(100, 28)
+        .GridCellStrechHorizontal
+        .Add(TControlBuilder.Create(TEdit, E0).WithHeight(24))
+        .Add(TControlBuilder.Create(TEdit, E1))
+      .GridFinish;
+
+    Assert.AreEqual(24, E0.Height, 'E0: its builder''s height');
+    Assert.AreEqual(12 + 2, E0.Top, 'E0: centered in the cell');
+    Assert.AreEqual(20, E1.Height, 'E1: the default height');
+    Assert.AreEqual(12 + 4, E1.Top, 'E1: centered in the cell');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestGridCloserClassDefaultWinsOverSetDefaultHeight;
+var
+  ControlCreator: TControlCreator;
+  E: TEdit;
+begin
+  // SetDefaultHeight is a default for TControl: one for TEdit is closer.
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .SetTopLeft(12, 12)
+      .SetDefaultProp(TEdit, 'Height', 16)
+      .SetDefaultHeight(20)
+      .GridInit(1, 1)
+        .GridSetCellWidthAndHeight(100, 28)
+        .GridCellStrechHorizontal
+        .Add(TControlBuilder.Create(TEdit, E))
+      .GridFinish;
+
+    Assert.AreEqual(16, E.Height, 'Height: the TEdit default');
+    Assert.AreEqual(12 + 6, E.Top, 'Top: centered in the cell');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
 
 initialization
   TDUnitX.RegisterTestFixture(TControlCreatorTest);
