@@ -76,6 +76,11 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="UButtonBuilderTests"/>
       </Unit>
+      <Unit>
+        <Filename Value="uversiontests.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UVersionTests"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

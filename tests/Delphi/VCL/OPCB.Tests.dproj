@@ -145,6 +145,7 @@
         <DCCReference Include="UComponentRegistryTest.pas"/>
         <DCCReference Include="UMenuCreatorTests.pas"/>
         <DCCReference Include="UButtonBuilderTests.pas"/>
+        <DCCReference Include="UVersionTests.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

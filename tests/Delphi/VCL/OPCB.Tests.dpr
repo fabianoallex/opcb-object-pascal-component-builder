@@ -21,7 +21,8 @@ uses
   UComponentCreatorTests in 'UComponentCreatorTests.pas',
   UComponentRegistryTest in 'UComponentRegistryTest.pas',
   UMenuCreatorTests in 'UMenuCreatorTests.pas',
-  UButtonBuilderTests in 'UButtonBuilderTests.pas';
+  UButtonBuilderTests in 'UButtonBuilderTests.pas',
+  UVersionTests in 'UVersionTests.pas';
 
 { keep comment here to protect the following conditional from being removed by the IDE when adding a unit }
 {$IFNDEF TESTINSIGHT}

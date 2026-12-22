@@ -5,7 +5,8 @@ program consoletestproject;
 uses
   Interfaces, Forms, consoletestrunner, UControlCreatorTests, UControlBuilderTests,
   UObjectBuilderTests, UComponentBuilderTests, UComponentRegistryTest,
-  UMenuCreatorTests, UComponentCreatorTests, UButtonBuilderTests;
+  UMenuCreatorTests, UComponentCreatorTests, UButtonBuilderTests,
+  UVersionTests;
 
 var
   Application: TTestRunner;

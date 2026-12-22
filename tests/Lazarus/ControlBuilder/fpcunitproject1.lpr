@@ -5,7 +5,8 @@ program fpcunitproject1;
 uses
   Interfaces, Forms, GuiTestRunner, UControlCreatorTests, UControlBuilderTests,
   UObjectBuilderTests, UComponentBuilderTests, UComponentRegistryTest,
-  UMenuCreatorTests, UComponentCreatorTests, UButtonBuilderTests;
+  UMenuCreatorTests, UComponentCreatorTests, UButtonBuilderTests,
+  UVersionTests;
 
 {$R *.res}
 

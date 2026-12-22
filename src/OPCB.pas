@@ -37,6 +37,15 @@ uses
   Classes, SysUtils, Generics.Collections, Generics.Defaults, RTTI,
   TypInfo, OPCB.Optionals;
 
+const
+  // Version of this OPCB release, for code that needs to check it. The same
+  // number is in packages/opcb_pkg.lpk (a Lazarus test checks they match)
+  // and in CHANGELOG.md.
+  OPCB_VERSION = '0.3.0';
+  OPCB_VERSION_MAJOR = 0;
+  OPCB_VERSION_MINOR = 3;
+  OPCB_VERSION_PATCH = 0;
+
 type
   {$IFNDEF FPC}
     {$IFDEF FRAMEWORK_FMX}
