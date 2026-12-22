@@ -1,5 +1,9 @@
 unit OPCB.Builders;
 
+{$IFDEF FPC}
+{$mode objfpc}{$H+}
+{$ENDIF}
+
 interface
 
 uses

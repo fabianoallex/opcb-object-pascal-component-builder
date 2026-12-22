@@ -87,3 +87,5 @@ _old/
 # Outras IDEs/ambientes
 .idea/
 .vscode/
+# Written by lazbuild next to the project it builds
+packagefiles.xml

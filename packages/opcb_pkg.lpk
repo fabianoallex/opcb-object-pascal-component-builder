@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <PathDelim Value="\"/>
+    <Name Value="opcb_pkg"/>
+    <Type Value="RunTimeOnly"/>
+    <Author Value="Fabiano Arndt"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <PathDelim Value="\"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="..\src"/>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+      <Parsing>
+        <SyntaxOptions>
+          <SyntaxMode Value="ObjFPC"/>
+        </SyntaxOptions>
+      </Parsing>
+    </CompilerOptions>
+    <Description Value="OPCB - Object Pascal Component Builder: builds and lays out LCL controls, components and menus at runtime with a fluent API, no .lfm needed. Also builds on Delphi (VCL, FMX) from the same sources, through the search path."/>
+    <License Value="Apache License 2.0"/>
+    <Version Minor="3"/>
+    <Files>
+      <Item>
+        <Filename Value="..\src\opcb.optionals.pas"/>
+        <UnitName Value="OPCB.Optionals"/>
+      </Item>
+      <Item>
+        <Filename Value="..\src\OPCB.pas"/>
+        <UnitName Value="OPCB"/>
+      </Item>
+      <Item>
+        <Filename Value="..\src\OPCB.Builders.pas"/>
+        <UnitName Value="OPCB.Builders"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>
