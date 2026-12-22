@@ -3453,12 +3453,12 @@ end;
 
 function TControlCreatorHelper.SiblingSubLevelWithBreak(AControlBuilder: TControlBuilder; ADirection: TControlCreatorDirection; AGroupName: string=''): TControlCreator;
 begin
-  Result := {$IFDEF FPC}specialize{$ENDIF} SiblingSubLevelWithBreak<TControl>(AControlBuilder, ADirection, AGroupName);
+  Result := {$IFDEF FPC}specialize{$ENDIF} SiblingSubLevel<TControl>(AControlBuilder, ADirection, AGroupName, True);
 end;
 
 function TControlCreatorHelper.SiblingSubLevelWithBreak(AControlBuilder: TControlBuilder; AGroupName: string=''): TControlCreator;
 begin
-  Result := {$IFDEF FPC}specialize{$ENDIF} SiblingSubLevelWithBreak<TControl>(AControlBuilder, AGroupName);
+  Result := {$IFDEF FPC}specialize{$ENDIF} SiblingSubLevel<TControl>(AControlBuilder, AGroupName, True);
 end;
 
 {$IFDEF FPC}generic{$ENDIF} function TControlCreatorHelper.SiblingSubLevelWithBreak<TBuild>(
