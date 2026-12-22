@@ -97,6 +97,10 @@ Download the ZIP file from the GitHub repository and extract its contents to a f
 
 #### 💠 Lazarus
 
+With the package (recommended): open `packages/opcb_pkg.lpk` once (**Package ▸ Open Package File**) and compile it, then add `opcb_pkg` to your project in **Project ▸ Project Inspector ▸ Add ▸ New Requirement**. From the command line: `lazbuild --add-package-link=packages/opcb_pkg.lpk`.
+
+Or with the search path:
+
 1. Open **Lazarus**.  
 2. Go to **Project ▸ Project Options ▸ Compiler Options ▸ Paths**.  
 3. In **Other unit files (-Fu)**, add the path to the `src` folder.  
@@ -821,10 +825,11 @@ TControlCreator was designed to facilitate the creation of visual controls and p
 | `BreakColumn` | `TControlCreator` | Moves the Current Left position to a column to the right while Current Top returns to the Initial Top. |
 | `BreakLine(AIncTop: Single)` | `TControlCreator` | Same as `.BreakLine` but incrementing Top. |
 | `BreakColumn(AIncLeft: Single)` | `TControlCreator` | Same as `.BreakColumn` but incrementing Left. |
-| `Break` | `TControlCreator` | Calls `.BreakLine` or `.BreakColumn` according to the current direction. |
+| `Break` | `TControlCreator` | Calls `.BreakLine` when the current level's direction is `cpdHorizontal` (the default) and `.BreakColumn` when it is `cpdVertical`. So after `SetDirection(cpdVertical)` a `Break` starts a new column **to the right**, not a new line below. To always go to a new line below, whatever the direction, call `.BreakLine`. |
 | `Break(AIncTopOrLeft: Single)` | `TControlCreator` | Same as `.Break` but incrementing Top or Left. |
 | `Add(AControlBuilder: TControlBuilder)` | `TControlCreator` | Adds a new control through a `TControlBuilder` object. |
 | `Add<TBuild: class>(AControlBuilder: IControlBuilder<TBuild>)` | `TControlCreator` | Generic overload of the above — accepts any builder implementing `IControlBuilder<TBuild>`, not just `TControlBuilder`. Also available with an extra `const AGroups: array of string` parameter to add the control to one or more groups immediately. |
+| ⚠️ Size goes on the builder | `TControlCreator` | `Add` places the control and moves the cursor past it right after building it, from the size it has then. Anything that changes that size (`Caption` on an auto-sized label, `Width`, `Height`, the font...) must be set on the builder (`WithCaption`, `WithWidth`, `WithProp`...) or in its setup callback, which runs during the build. Set through the `out Reference` variable after `Add`, it does not move what comes next, which then overlaps the control. |
 | `Add(AClass: TControlClass; ...)` — 6 overloads | `TControlCreator` | Shorthand that builds a plain `TControlBuilder` internally, so you don't need to write `Add(TControlBuilder.Create(...))` for the common case. Combines an optional `const AName: string`, an optional `out Reference`, and an optional `AProc: TControlSetupProcObj` setup callback, e.g. `Add(TPanel, 'MyPanel', MyPanelVar)` or `Add(TPanel, 'MyPanel', proc(C: TControl) begin ... end)`. |
 | `MoveControls(const AControl: TControl; const ADX, ADY: Single)` | `TControlCreator` | Moves a control vertically and/or horizontally. |
 | `MoveControls(const AControlNames: array of string; const ADX, ADY: Single)` | `TControlCreator` | Moves the controls identified by the names in `AControlNames`. |

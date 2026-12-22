@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.3.0 - unreleased
+
+Infrastructure for the road to 1.0: nothing in the public API changes.
+
+### Added
+
+- **Lazarus package `packages/opcb_pkg.lpk`** (runtime only, needs the LCL).
+  A Lazarus project can now depend on OPCB as a package instead of a search
+  path. It is named `opcb_pkg` because Lazarus generates a unit with the
+  package's name, and `opcb` collides with the `OPCB` unit. Delphi still uses
+  the search path.
+- **`OPCB_VERSION`** (`'0.3.0'`) and `OPCB_VERSION_MAJOR`/`_MINOR`/`_PATCH` in
+  the `OPCB` unit. A test in each suite checks that they match the version in
+  `opcb_pkg.lpk`.
+- **CI on GitHub Actions** (`.github/workflows/ci.yml`): Ubuntu 24.04,
+  Lazarus 3.0, FPC 3.2.2, GTK2 under xvfb. It runs the FPCUnit suite, then
+  builds the package, the GUI test runner and the nine Lazarus examples. The
+  Delphi suite stays manual (Community Edition can't build headless).
+
+### Fixed
+
+- `OPCB.Builders.pas` sets `{$mode objfpc}` itself, like the other two units.
+  It uses `specialize` and didn't compile in a project built in Delphi mode.
+- Compiling `OPCB.pas` on Delphi no longer prints two W1000 warnings: two
+  deprecated `SiblingSubLevelWithBreak` overloads called another deprecated
+  one. They now call `SiblingSubLevel<TControl>(..., True)` directly.
+
+### Tests
+
+- **The Lazarus suite fails on memory leaks** (heaptrc), like the Delphi one
+  (FastMM). `tests/Lazarus/run-tests.sh` builds and runs it and fails if
+  heaptrc reports unfreed memory. It found 53 blocks right away, all from six
+  tests that never freed a standalone builder (the caller owns one built
+  outside a creator). The tests now free it.
+- 2 new tests in both suites (the version checks): 245 on Lazarus, 239 on
+  Delphi, 0 failures, 0 leaks.
+- The four FMX examples were compiled (Win32) against the current sources.
+  FMX still has no automated suite; the README now says so.
+
+### Docs
+
+- `Break` documents which way it goes: `BreakLine` with `cpdHorizontal` (the
+  default), `BreakColumn` with `cpdVertical`, so after
+  `SetDirection(cpdVertical)` it starts a new column to the right.
+- New note: whatever changes a control's size (`Caption`, `Width`, the
+  font...) goes on the builder or its setup callback. Set through the
+  `out Reference` variable after `Add`, it doesn't move what comes next.
+- READMEs: test counts updated, how to install the package, FMX status.
+
 ## v0.2.0 - 2026-10-28
 
 ### Added

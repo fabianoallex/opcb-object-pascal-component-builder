@@ -326,17 +326,19 @@ Além dos trechos acima, a pasta [`examples/Builders`](examples/Builders) tem pr
 
 ## ✅ Testado
 
-A OPCB tem uma suíte de regressão automatizada extensa, rodada a cada mudança contra **os dois** compiladores que a lib suporta - porque cada um pega uma classe diferente de bug (a suíte Delphi/DUnitX, por exemplo, é a única que detecta vazamento de memória de forma confiável, via FastMM):
+A OPCB tem uma suíte de regressão automatizada extensa, rodada a cada mudança contra **os dois** compiladores que a lib suporta, porque cada um pega uma classe diferente de bug. As duas falham quando há vazamento de memória: FastMM no Delphi, heaptrc no FPC.
 
-- **213 testes** na suíte Lazarus/FPC ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), fpcunit.
-- **207 testes** na suíte Delphi/VCL ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
+- **243 testes** na suíte Lazarus/FPC ([`tests/Lazarus/ControlBuilder`](tests/Lazarus/ControlBuilder)), FPCUnit. Rode com [`tests/Lazarus/run-tests.sh`](tests/Lazarus/run-tests.sh), que também falha se houver vazamento.
+- **237 testes** na suíte Delphi/VCL ([`tests/Delphi/VCL`](tests/Delphi/VCL)), DUnitX.
 - 0 falhas, 0 erros, 0 vazamentos de memória nas duas, na última rodada completa.
+- O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda a suíte Lazarus no Linux (Lazarus 3.0, FPC 3.2.2, GTK2) a cada push e pull request, e compila o pacote e todos os exemplos Lazarus. A suíte Delphi é rodada à mão: o Delphi Community Edition não compila sem a IDE.
+- **O FMX não tem suíte automatizada.** Os exemplos FMX são compilados (Win32) para conferir que o FMX continua compilando, mas nada verifica como eles se comportam.
 
 ---
 
 ## 🧩 Requisitos
 
-- **Delphi**: uma versão com suporte a generics e interfaces (recomendado 10.x ou mais recente). Compatível com **VCL** e **FMX**.
+- **Delphi**: uma versão com suporte a generics e interfaces (recomendado 10.x ou mais recente). Compatível com **VCL** e **FMX** (o FMX é compilado, mas não tem testes; veja [Testado](#-testado)).
 - **Lazarus / Free Pascal**: FPC 3.2+ (a lib depende de generics e advanced records). Compatível com a **LCL**.
 
 ---
@@ -366,6 +368,10 @@ Baixe o arquivo ZIP do repositório no GitHub e extraia o conteúdo em uma pasta
 ---
 
 ### 💠 Lazarus
+
+Com o pacote (recomendado): abra uma vez o `packages/opcb_pkg.lpk` (**Package ▸ Open Package File**) e compile, depois adicione `opcb_pkg` ao seu projeto em **Project ▸ Project Inspector ▸ Add ▸ New Requirement**. Pela linha de comando: `lazbuild --add-package-link=packages/opcb_pkg.lpk`.
+
+Ou pelo search path:
 
 1. Abra o **Lazarus**.
 2. Vá em **Project ▸ Project Options ▸ Compiler Options ▸ Paths**.
