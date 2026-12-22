@@ -177,6 +177,8 @@ type
     procedure TestGridSetDefaultHeightPlacesAndSizesControls;
     procedure TestGridBuilderHeightWinsOverSetDefaultHeight;
     procedure TestGridCloserClassDefaultWinsOverSetDefaultHeight;
+    procedure TestControlBuilderNewFillsTypedReference;
+    procedure TestControlBuilderNewChainsLikeCreate;
   end;
 
 implementation
@@ -4363,6 +4365,49 @@ begin
 
     AssertEquals('Height: the TEdit default', 16, E.Height);
     AssertEquals('Top: centered in the cell', 12 + 6, E.Top);
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTests.TestControlBuilderNewFillsTypedReference;
+var
+  ControlCreator: TControlCreator;
+  E: TEdit;
+begin
+  E := nil;
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .Add(TControlBuilder.specialize New<TEdit>(E, 'TypedEdit'))
+    ;
+
+    AssertNotNull('E should be filled', E);
+    AssertEquals('The class comes from the variable''s type', TEdit, E.ClassType);
+    AssertEquals('Name', 'TypedEdit', E.Name);
+    AssertSame('Parent', FForm, E.Parent);
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTests.TestControlBuilderNewChainsLikeCreate;
+var
+  ControlCreator: TControlCreator;
+  B: TButton;
+begin
+  B := nil;
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .Add(TControlBuilder.specialize New<TButton>(B).WithCaption('OK').WithWidth(77))
+    ;
+
+    AssertNotNull('B should be filled', B);
+    AssertEquals('Caption', 'OK', B.Caption);
+    AssertEquals('Width', 77, B.Width);
   finally
     ControlCreator.Free;
   end;

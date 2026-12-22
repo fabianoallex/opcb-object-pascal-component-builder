@@ -30,6 +30,9 @@ type
     procedure TestComponentBuilderWithProp;
     procedure TestComponentBuilderFluentWithCalls;
     procedure TestMenuItemBuilderCreateWithNameAndReference;
+    procedure TestComponentBuilderNewFillsTypedReference;
+    procedure TestMenuBuilderNewFillsTypedReference;
+    procedure TestMenuItemBuilderNewFillsTypedReference;
   end;
 
 implementation
@@ -172,6 +175,60 @@ end;
 procedure TComponentBuilderTests.TearDown;
 begin
 
+end;
+
+procedure TComponentBuilderTests.TestComponentBuilderNewFillsTypedReference;
+var
+  Builder: TComponentBuilder;
+  D: TOpenDialog;
+begin
+  D := nil;
+  Builder := TComponentBuilder.specialize New<TOpenDialog>(D, 'Dlg');
+  try
+    Builder.Build;
+    AssertNotNull('D should be filled', D);
+    AssertEquals('The class comes from the variable''s type', TOpenDialog, D.ClassType);
+    AssertEquals('Name', 'Dlg', D.Name);
+  finally
+    D.Free;
+    Builder.Free;
+  end;
+end;
+
+procedure TComponentBuilderTests.TestMenuBuilderNewFillsTypedReference;
+var
+  Builder: TMenuBuilder;
+  M: TPopupMenu;
+begin
+  M := nil;
+  Builder := TMenuBuilder.specialize New<TPopupMenu>(M, 'Popup');
+  try
+    Builder.Build;
+    AssertNotNull('M should be filled', M);
+    AssertEquals('The class comes from the variable''s type', TPopupMenu, M.ClassType);
+    AssertEquals('Name', 'Popup', M.Name);
+  finally
+    M.Free;
+    Builder.Free;
+  end;
+end;
+
+procedure TComponentBuilderTests.TestMenuItemBuilderNewFillsTypedReference;
+var
+  Builder: TMenuItemBuilder;
+  I: TMenuItem;
+begin
+  I := nil;
+  Builder := TMenuItemBuilder.specialize New<TMenuItem>(I, 'Item');
+  try
+    Builder.Build;
+    AssertNotNull('I should be filled', I);
+    AssertEquals('The class comes from the variable''s type', TMenuItem, I.ClassType);
+    AssertEquals('Name', 'Item', I.Name);
+  finally
+    I.Free;
+    Builder.Free;
+  end;
 end;
 
 initialization

@@ -306,6 +306,9 @@ type
     constructor Create(AClass: TComponentClass; const AName: string=''); overload;
     constructor Create(AClass: TComponentClass; const AName: string; out Reference); overload;
     constructor Create(AClass: TComponentClass; out Reference); overload;
+    // Typed alternative to Create(AClass, out Reference), like
+    // TControlBuilder.New<T>.
+    {$IFDEF FPC}generic{$ENDIF} class function New<T: TComponent>(out ARef: T; const AName: string = ''): TComponentBuilder; static;
   end;
 
   {$IFDEF FPC}generic{$ENDIF}
@@ -334,6 +337,9 @@ type
     constructor Create(AClass: TMenuClass; const AName: string=''); overload;
     constructor Create(AClass: TMenuClass; const AName: string; out Reference); overload;
     constructor Create(AClass: TMenuClass; out Reference); overload;
+    // Typed alternative to Create(AClass, out Reference), like
+    // TControlBuilder.New<T>.
+    {$IFDEF FPC}generic{$ENDIF} class function New<T: TMenu>(out ARef: T; const AName: string = ''): TMenuBuilder; static;
   end;
 
   { IMenuItemBuilder }
@@ -391,6 +397,9 @@ type
     constructor Create(AClass: TMenuItemClass; const AName: string=''); overload;
     constructor Create(AClass: TMenuItemClass; const AName: string; out Reference); overload;
     constructor Create(AClass: TMenuItemClass; out Reference); overload;
+    // Typed alternative to Create(AClass, out Reference), like
+    // TControlBuilder.New<T>.
+    {$IFDEF FPC}generic{$ENDIF} class function New<T: TMenuItem>(out ARef: T; const AName: string = ''): TMenuItemBuilder; static;
   end;
 
   { IControlBuilder }
@@ -518,6 +527,11 @@ type
     constructor Create(AClass: TControlClass; const AName: string=''); overload;
     constructor Create(AClass: TControlClass; const AName: string; out Reference); overload;
     constructor Create(AClass: TControlClass; out Reference); overload;
+    // Typed alternative to Create(AClass, out Reference): the class comes
+    // from ARef's type, so a TEdit variable can't be filled with a TButton
+    // (Create(TButton, AnEdit) compiles and fails at run time). On FPC:
+    // TControlBuilder.specialize New<TEdit>(AnEdit).
+    {$IFDEF FPC}generic{$ENDIF} class function New<T: TControl>(out ARef: T; const AName: string = ''): TControlBuilder; static;
   end;
 
   TComponentRegistry = class;
@@ -2889,7 +2903,7 @@ begin
   // Replaces an earlier one, so UnsetDefaultHeight removes it in one go.
   UnsetDefaultProp(TControl, 'Height');
   {$IFDEF FRAMEWORK_FMX}
-  Result := SetDefaultProp(TControl, 'Height', AHeight);
+  Result := SetDefaultProp(TControl, 'Height', TValue.From<Single>(AHeight));
   {$ELSE}
   Result := SetDefaultProp(TControl, 'Height', Trunc(AHeight));
   {$ENDIF}
@@ -2899,7 +2913,7 @@ function TControlCreatorHelper.SetDefaultWidth(AWidth: Single): TControlCreator;
 begin
   UnsetDefaultProp(TControl, 'Width');
   {$IFDEF FRAMEWORK_FMX}
-  Result := SetDefaultProp(TControl, 'Width', AWidth);
+  Result := SetDefaultProp(TControl, 'Width', TValue.From<Single>(AWidth));
   {$ELSE}
   Result := SetDefaultProp(TControl, 'Width', Trunc(AWidth));
   {$ENDIF}
@@ -5693,6 +5707,13 @@ begin
   inherited Create(AClass, AName, Reference);
 end;
 
+{$IFDEF FPC}generic{$ENDIF} class function TControlBuilder.New<T>(out ARef: T;
+  const AName: string): TControlBuilder;
+begin
+  Result := TControlBuilder.Create(
+    TControlClass(GetTypeData(PTypeInfo(TypeInfo(T)))^.ClassType), AName, ARef);
+end;
+
 constructor TControlBuilder.Create(AClass: TControlClass; out Reference);
 begin
   inherited Create(AClass, Reference);
@@ -5715,6 +5736,13 @@ constructor TComponentBuilder.Create(AClass: TComponentClass;
   const AName: string; out Reference);
 begin
   inherited Create(AClass, AName, Reference);
+end;
+
+{$IFDEF FPC}generic{$ENDIF} class function TComponentBuilder.New<T>(out ARef: T;
+  const AName: string): TComponentBuilder;
+begin
+  Result := TComponentBuilder.Create(
+    TComponentClass(GetTypeData(PTypeInfo(TypeInfo(T)))^.ClassType), AName, ARef);
 end;
 
 constructor TComponentBuilder.Create(AClass: TComponentClass; out Reference);
@@ -5745,6 +5773,13 @@ begin
   inherited Create(AClass, AName, Reference);
 end;
 
+{$IFDEF FPC}generic{$ENDIF} class function TMenuBuilder.New<T>(out ARef: T;
+  const AName: string): TMenuBuilder;
+begin
+  Result := TMenuBuilder.Create(
+    TMenuClass(GetTypeData(PTypeInfo(TypeInfo(T)))^.ClassType), AName, ARef);
+end;
+
 constructor TMenuBuilder.Create(AClass: TMenuClass; out Reference);
 begin
   inherited Create(AClass, Reference);
@@ -5771,6 +5806,13 @@ constructor TMenuItemBuilder.Create(AClass: TMenuItemClass; const AName: string;
   out Reference);
 begin
   inherited Create(AClass, AName, Reference);
+end;
+
+{$IFDEF FPC}generic{$ENDIF} class function TMenuItemBuilder.New<T>(out ARef: T;
+  const AName: string): TMenuItemBuilder;
+begin
+  Result := TMenuItemBuilder.Create(
+    TMenuItemClass(GetTypeData(PTypeInfo(TypeInfo(T)))^.ClassType), AName, ARef);
 end;
 
 constructor TMenuItemBuilder.Create(AClass: TMenuItemClass; out Reference);

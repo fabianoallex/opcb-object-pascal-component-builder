@@ -23,9 +23,15 @@ type
     [Test] procedure TestExternalObjProc;
     [Test] procedure TestExternalProc;
     [Test] procedure TestWithOwnerDeprecated;
+    [Test] procedure TestComponentBuilderNewFillsTypedReference;
+    [Test] procedure TestMenuBuilderNewFillsTypedReference;
+    [Test] procedure TestMenuItemBuilderNewFillsTypedReference;
   end;
 
 implementation
+
+uses
+  Vcl.Menus;
 
 type
   TCountingComponentBuilder = class(TComponentBuilder)
@@ -192,6 +198,60 @@ begin
     Assert.IsTrue(FForm = Dialog.Owner, 'Owner do componente diferente do esperado');
   finally
     ComponentCreator.Free;
+  end;
+end;
+
+procedure TComponentCreatorTest.TestComponentBuilderNewFillsTypedReference;
+var
+  Builder: TComponentBuilder;
+  D: TOpenDialog;
+begin
+  D := nil;
+  Builder := TComponentBuilder.New<TOpenDialog>(D, 'Dlg');
+  try
+    Builder.Build;
+    Assert.IsNotNull(D, 'D should be filled');
+    Assert.AreEqual(TOpenDialog, D.ClassType, 'The class comes from the variable''s type');
+    Assert.AreEqual('Dlg', D.Name, 'Name');
+  finally
+    D.Free;
+    Builder.Free;
+  end;
+end;
+
+procedure TComponentCreatorTest.TestMenuBuilderNewFillsTypedReference;
+var
+  Builder: TMenuBuilder;
+  M: TPopupMenu;
+begin
+  M := nil;
+  Builder := TMenuBuilder.New<TPopupMenu>(M, 'Popup');
+  try
+    Builder.Build;
+    Assert.IsNotNull(M, 'M should be filled');
+    Assert.AreEqual(TPopupMenu, M.ClassType, 'The class comes from the variable''s type');
+    Assert.AreEqual('Popup', M.Name, 'Name');
+  finally
+    M.Free;
+    Builder.Free;
+  end;
+end;
+
+procedure TComponentCreatorTest.TestMenuItemBuilderNewFillsTypedReference;
+var
+  Builder: TMenuItemBuilder;
+  I: TMenuItem;
+begin
+  I := nil;
+  Builder := TMenuItemBuilder.New(I, 'Item');
+  try
+    Builder.Build;
+    Assert.IsNotNull(I, 'I should be filled');
+    Assert.AreEqual(TMenuItem, I.ClassType, 'The class comes from the variable''s type');
+    Assert.AreEqual('Item', I.Name, 'Name');
+  finally
+    I.Free;
+    Builder.Free;
   end;
 end;
 

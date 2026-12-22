@@ -159,6 +159,8 @@ type
     [Test] procedure TestGridSetDefaultHeightPlacesAndSizesControls;
     [Test] procedure TestGridBuilderHeightWinsOverSetDefaultHeight;
     [Test] procedure TestGridCloserClassDefaultWinsOverSetDefaultHeight;
+    [Test] procedure TestControlBuilderNewFillsTypedReference;
+    [Test] procedure TestControlBuilderNewChainsLikeCreate;
     [Test] procedure TestSetOwnerAndParentDirectly;
     [Test] procedure TestSetParentDirectly;
     [Test] procedure TestGetControlGeneric;
@@ -4292,6 +4294,49 @@ begin
   end;
 end;
 
+
+procedure TControlCreatorTest.TestControlBuilderNewFillsTypedReference;
+var
+  ControlCreator: TControlCreator;
+  E: TEdit;
+begin
+  E := nil;
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .Add(TControlBuilder.New<TEdit>(E, 'TypedEdit'))
+    ;
+
+    Assert.IsNotNull(E, 'E should be filled');
+    Assert.AreEqual(TEdit, E.ClassType, 'The class comes from the variable''s type');
+    Assert.AreEqual('TypedEdit', E.Name, 'Name');
+    Assert.AreSame(FForm, E.Parent, 'Parent');
+  finally
+    ControlCreator.Free;
+  end;
+end;
+
+procedure TControlCreatorTest.TestControlBuilderNewChainsLikeCreate;
+var
+  ControlCreator: TControlCreator;
+  B: TButton;
+begin
+  B := nil;
+  ControlCreator := TControlCreator.Create;
+  try
+    ControlCreator
+      .SetOwnerAndParent(FForm, FForm)
+      .Add(TControlBuilder.New(B).WithCaption('OK').WithWidth(77)) // T inferred from B
+    ;
+
+    Assert.IsNotNull(B, 'B should be filled');
+    Assert.AreEqual('OK', B.Caption, 'Caption');
+    Assert.AreEqual(77, B.Width, 'Width');
+  finally
+    ControlCreator.Free;
+  end;
+end;
 
 initialization
   TDUnitX.RegisterTestFixture(TControlCreatorTest);
