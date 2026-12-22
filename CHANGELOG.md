@@ -1,5 +1,64 @@
 # Changelog
 
+## v0.9.0 - unreleased
+
+The bridge to 1.0: everything 1.0 removes is now `deprecated`, next to what
+replaces it. Code that builds on 0.3 builds on 0.9, with warnings that name
+the replacement. See [MIGRATING.md](MIGRATING.md).
+
+### Deprecated (removed in 1.0)
+
+- **`Break` and `Break(AIncTopOrLeft)`**: use `BreakLine` or `BreakColumn`.
+  `Break` picks one by the level's `Direction`, which surprised callers after a
+  `SetDirection(cpdVertical)`. `SiblingSubLevel(..., ABreak = True)` keeps that
+  behavior.
+- **`SetControlHeight`/`SetControlWidth`/`SetControlWidthAndHeight` and their
+  `Unset*`**: use `SetDefaultHeight`/`SetDefaultWidth`/`SetDefaultWidthAndHeight`.
+  They are the one place where a level setting beat the builder's own size
+  (outside a grid), and sub-levels didn't inherit them. The replacement follows
+  the `SetDefaultProp` rules. That changes behavior where a builder sets its
+  own size, and in nested sub-levels. So the replacement is a rename callers
+  make on purpose, not an alias.
+- **`SetOwnerAndParent` on builders**: use `WithOwnerAndParent`, again the fluent
+  name. Naming rule from 0.9 on: builders `With*`, creators `Set*`.
+
+### Added
+
+- **`SetDefaultHeight`, `SetDefaultWidth`, `SetDefaultWidthAndHeight`,
+  `UnsetDefaultHeight`, `UnsetDefaultWidth`, `UnsetDefaultWidthAndHeight`** on
+  `TControlCreator`: `SetDefaultProp(TControl, 'Height'/'Width', ...)`, where
+  a second call replaces the first.
+- **`UnsetDefaultProp(AClass, APropName)`**: removes one property's default.
+- **`New<T>(out ARef: T; const AName = '')`** on `TControlBuilder`,
+  `TComponentBuilder`, `TMenuBuilder` and `TMenuItemBuilder`: the class comes
+  from the variable's type, so `New<TButton>(AnEdit)` is a compile error where
+  `Create(TButton, AnEdit)` failed at run time. Delphi infers `T`; FPC 3.2.2
+  needs `specialize New<TEdit>(AnEdit)`.
+- `MIGRATING.md` / `MIGRATING_PT.md`.
+
+### Changed
+
+- **In a grid, a `SetDefaultProp` default for `Width`/`Height` is now the size a
+  control is placed in its cell with** when the grid doesn't stretch that
+  dimension and neither the builder nor `SetControlHeight`/`SetControlWidth`
+  give one. Until now those two names were skipped in a grid. A stretched
+  dimension still takes the cell's size.
+
+### Not in 0.9, unlike the plan
+
+- Splitting `OPCB.pas` into several units. A class helper is only in scope
+  where its unit is in `uses`, so moving `TControlCreatorHelper` out of the
+  `OPCB` unit would take the fluent API away from code that only uses `OPCB`.
+- An options record for `SubLevel`. It has 4 overloads with default
+  parameters: none of the explosion that `SiblingSubLevel`'s options record
+  fixed.
+
+### Tests
+
+- 13 new tests in both suites: Lazarus 258, Delphi 252, 0 failures, 0 leaks.
+  The four FMX examples compile (Win32).
+- The README said 243/237 tests for v0.3.0; it had 245/239.
+
 ## v0.3.0 - 2026-12-22
 
 Infrastructure for the road to 1.0: nothing in the public API changes.

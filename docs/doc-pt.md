@@ -121,7 +121,7 @@ Após isso, as units do projeto estarão disponíveis para uso em seus projetos 
 
 Builders são classes utilizadas para facilitar a instanciação de objetos.
 
-> **`With*` significa coisas diferentes nos Builders e nos Creators.** Nos **Builders** (`TObjectBuilderBase` e descendentes), os métodos `With*` (`WithOwner`, `WithName`, `WithTag`, `WithParent`, ...) são o jeito permanente e não-deprecated de configurar um objeto ainda não construído — continuam `With*` de propósito, porque os setters não-fluentes `SetOwner`/`SetName`/`SetTag` exigidos pelas interfaces `IComponentBuilder<T>`/`IControlBuilder<T>` já ocupam exatamente esses nomes (uma versão fluente `function SetOwner(...): TSelf` colidiria de verdade com o `procedure SetOwner(...)` já existente — mesma assinatura de parâmetro, só o retorno muda, o que Object Pascal não aceita como overload). Nos **Creators** (`TComponentCreator`, `TControlCreator`, `TMenuCreator`), a maioria dos métodos `With*` está deprecated em favor de um `Set*` equivalente (`WithOwner` → `SetOwner`, `WithOwnerAndParent` → `SetOwnerAndParent`, `WithParent` → `SetParent`) — ali a colisão com setter não-fluente não existe, então a lib migrou pra convenção `Set*` (mais clara, indiscutivelmente) daqui pra frente. Resumindo: num **Builder**, continue usando `With*`; num **Creator**, prefira `Set*` — o compilador avisa dos deprecated de qualquer forma.
+> **Regra de nomes: builders usam `With*`, creators usam `Set*`.** Um **builder** (`TObjectBuilderBase` e descendentes) configura o objeto que vai construir com métodos `With*` (`WithOwner`, `WithName`, `WithParent`, `WithOwnerAndParent`, ...). Um **creator** (`TControlCreator`, `TComponentCreator`, `TMenuCreator`) configura o próprio estado com métodos `Set*` (`SetOwner`, `SetOwnerAndParent`, `SetSpace`, ...). As procedures não fluentes `SetName`/`SetOwner`/`SetTag`/`SetParent` de um builder são só os setters por trás das properties de `IComponentBuilder<T>`/`IControlBuilder<T>`. O que quebrava a regra está deprecated desde a 0.9 e sai na 1.0: os `WithOwner`/`WithParent`/`WithOwnerAndParent` dos creators e o `SetOwnerAndParent` do builder. Veja [MIGRATING.md](../MIGRATING.md).
 
 ![Diagrama de classes](img/builder-class-diagram.png)
 
@@ -350,6 +350,7 @@ Isso significa que métodos herdados e específicos podem ser combinados livreme
 `Create(AClass: TComponentClass; const AName: string = '')`|	Cria o builder para a classe informada, opcionalmente definindo o nome do componente.
 `Create(AClass: TComponentClass; const AName: string; out Reference)`|Cria o builder e atribui a instância criada à variável `Reference`.
 `Create(AClass: TComponentClass; out Reference)`|Cria o builder atribuindo a instância criada à variável `Reference`, sem definir nome.
+`New<T>(out ARef: T; const AName: string = '')`|Alternativa tipada a `Create(AClass, out Reference)`: a classe vem do tipo de `ARef`, então um tipo errado é erro de compilação. O Delphi infere o `T`: `TComponentBuilder.New(MinhaVar)`. FPC 3.2.2: `TComponentBuilder.specialize New<TOpenDialog>(MinhaVar)`.
 
 Método
 | Método | Tipo | Descrição |
@@ -438,6 +439,7 @@ TControlBuilder.Create(TButton)
 `WithCaption(ACaption)`	|Define o texto de exibição (`Caption`).
 `WithText(AText)`	|Define o conteúdo textual (`Text`).
 `WithOnClick(AOnClick)`	|Define o evento de clique (`OnClick`).
+`WithOwnerAndParent(AOwner, AParent)`	|Define o owner e o parent numa chamada só. (`SetOwnerAndParent`, o espelho dele nos builders desde a 0.1, está deprecated desde a 0.9.)
 
 **Métodos herdados e sobrescritos**
 | Método | Descrição |
@@ -486,6 +488,7 @@ Principais Construtores
 `Create(AClass: TControlClass; const AName: string='')`	|Cria um builder para a classe especificada (`TButton`, `TPanel`, etc.), opcionalmente atribuindo um nome.
 `Create(AClass: TControlClass; const AName: string; out Reference)`	|Igual ao anterior, mas retorna a referência do controle criado.
 `Create(AClass: TControlClass; out Reference)`	|Variante sem nome inicial, mas com retorno por referência.
+`New<T>(out ARef: T; const AName: string = '')`	|Alternativa tipada a `Create(AClass, out Reference)`: a classe vem do tipo de `ARef`, então um tipo errado é erro de compilação. O Delphi infere o `T`: `TControlBuilder.New(MinhaVar)`. FPC 3.2.2: `TControlBuilder.specialize New<TEdit>(MinhaVar)`.
 
 **Exemplo de uso**
 ```pascal
@@ -578,6 +581,7 @@ A classe TMenuBuilder é a implementação concreta de TMenuBuilderBase<TBuild, 
 | `Create(AClass, AName)`                | Define o nome do componente ao criá-lo.                            |
 | `Create(AClass, AName, out Reference)` | Cria e já fornece uma referência para uso externo.                 |
 | `Create(AClass, out Reference)`        | Cria com referência, sem nome.                                     |
+| `New<T>(out ARef: T; const AName: string = '')` | Alternativa tipada a `Create(AClass, out Reference)`: a classe vem do tipo de `ARef`, então um tipo errado é erro de compilação. O Delphi infere o `T`: `TMenuBuilder.New(MinhaVar)`. FPC 3.2.2: `TMenuBuilder.specialize New<TPopupMenu>(MinhaVar)`. |
 
 ---
 
@@ -636,6 +640,7 @@ TObjectBuilderBase
 | `Create(AClass, AName)`                | Define nome de design-time ao instanciar.                           |
 | `Create(AClass, AName, out Reference)` | Cria e retorna a referência do objeto instanciado.                  |
 | `Create(AClass, out Reference)`        | Cria e retorna referência sem nome pré-definido.                    |
+| `New<T>(out ARef: T; const AName: string = '')` | Alternativa tipada a `Create(AClass, out Reference)`: a classe vem do tipo de `ARef`, então um tipo errado é erro de compilação. O Delphi infere o `T`: `TMenuItemBuilder.New(MinhaVar)`. FPC 3.2.2: `TMenuItemBuilder.specialize New<TMenuItem>(MinhaVar)`. |
 
 ---
 
@@ -805,15 +810,20 @@ TControlCreator foi desenhada para facilitar a criação de controles visuais e 
 |`IncLeft(AIncLeft: Single)`|`TControlCreator`|Incrementa Left sem mudar o `InitialLeft`.
 |`IncTopLeft(AIncTop, AIncLeft: Single)`|`TControlCreator`|Incrementa Top e Left sem mudar `InitialTop` e `InitialLeft`.
 |`SetDirection(ADirection: TControlCreatorDirection)`|`TControlCreator`|Define a direção em que os controles serão inseridos. Na vertical ou na Horizontal. <br><br>Cada vez que um controle é adicionado, é feito cálculo da posição de Top e Left (`CurrentTop` e `CurrentLeft`) para ser usada da próxima vez que outro Controle for adicionado. Para esse cálculo, é levado em consideração a direção atual.<br><br>`TControlCreatorDirection = (cpdHorizontal, cpdVertical);`
-|`SetControlHeight(AHeight: Single)`|`TControlCreator`|Define um valor padrão de altura para todos os controles que serão adicionados através `.Add` caso não seja definido um valor para ele. Pertence ao level corrente: um `SubLevel` começa sem ele, mas o grid aberto por `GridInit` o mantém. Fora do grid é aplicado ao controle depois de construído, inclusive por cima de uma altura definida no builder; numa célula do grid ver [Modo grid: tamanho do controle](#modo-grid-tamanho-do-controle-e-o-que-vem-depois-do-grid).
-|`SetControlWidth`(AWidth: Single)|`TControlCreator`|Define um valor padrão de largura para todos os controles que serão adicionados através `.Add` caso não seja definido um valor para ele. Mesmo escopo e mesmas regras de grid de `SetControlHeight`.
-|`SetControlWidthAndHeight(AWidth, AHeight: Single)`|`TControlCreator`|Define um valor padrão de altura e largura para todos os controles que serão adicionados através `.Add` caso não sejam definidos esses valores para ele.
-|`UnsetControlHeight`|`TControlCreator`|Remove a definição de valor padrão para altura dos controles adicionados via `.Add`.
-|`UnsetControlWidth`|`TControlCreator`|Remove a definição de valor padrão para largura dos controles adicionados via `.Add`.
-|`UnsetControlWidthAndHeight`|`TControlCreator`|Remove a definição de valor padrão para altura e largura dos controles adicionados via `.Add`.
+|`SetControlHeight(AHeight: Single)` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `SetDefaultHeight`. Força uma altura em todo controle adicionado neste level, por cima até de um `WithHeight` do builder (fora de grid), e um `SubLevel` não a herda.
+|`SetControlWidth(AWidth: Single)` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `SetDefaultWidth`. Igual ao `SetControlHeight`, para a largura.
+|`SetControlWidthAndHeight(AWidth, AHeight: Single)` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `SetDefaultWidthAndHeight`.
+|`UnsetControlHeight` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `UnsetDefaultHeight`.
+|`UnsetControlWidth` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `UnsetDefaultWidth`.
+|`UnsetControlWidthAndHeight` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `UnsetDefaultWidthAndHeight`.
 |`SetDefaultProp(AClass: TClass; const APropName: string; const AValue: TValue)`|`TControlCreator`|Registra um valor padrão para `APropName` (aplicado pela mesma engrenagem RTTI do `WithProp`) em todo controle cuja classe `InheritsFrom(AClass)`, adicionado *depois* desta chamada no level corrente. Só é aplicado se o builder do controle ainda não tiver setado essa propriedade (explicitamente via `WithProp`, ou via um método tipado dedicado como `WithHeight`/`WithCaption` pras propriedades que têm um) - um valor explícito numa instância específica sempre vence um default de classe. Diferente de `SetControlHeight`/`SetControlWidth`, este **é** herdado por `SubLevel`s aninhados (um tema definido na raiz continua valendo dentro de um `GroupBox` aninhado, por exemplo), e defaults registrados dentro de um `SubLevel` não vazam pro level pai depois do `.SuperLevel`. Quando o controle está sendo adicionado com o modo Grid ativo, defaults pra `Width`/`Height`/`Align`/`Top`/`Left` são ignorados por completo - essas cinco são calculadas pelo grid pra caber na célula, e um default de classe as sobrescreveria silenciosamente; qualquer outra propriedade (fontes, `Enabled`, etc.) continua valendo normalmente no modo Grid. Se mais de um default registrado casar com a classe do controle pra mesma propriedade (ex.: um pra `TControl` e outro pra `TButton`, sendo o controle adicionado um `TButton`), **vence a classe mais específica**, independente da ordem de registro - igual especificidade em CSS, não "a última chamada vence". Só quando dois defaults miram exatamente a mesma classe a ordem de registro decide o empate (o mais recente vence). Também interage com o mais antigo e incondicional `SetControlHeight`/`SetControlWidth` (que forçam uma altura/largura em *todo* controle, fora do grid até sobrescrevendo um `WithHeight` explícito numa instância específica; numa célula do grid ver [Modo grid: tamanho do controle](#modo-grid-tamanho-do-controle-e-o-que-vem-depois-do-grid)) - pra `Height`/`Width` especificamente, esses dois sempre vencem um default do `SetDefaultProp` pra mesma propriedade, consistente com o contrato deles de "vence tudo" já existente. `Name`, `Tag`, `Owner`, `Parent` e `OnClick` não são suportados como propriedades de default (sempre ignorados, independente da classe alvo) - diferente dos outros campos tipados, eles não têm um wrapper `TOptional*` pra distinguir "setado explicitamente" de "deixado no zero/vazio padrão da classe", e são propriedades estruturais/de identidade/de evento (um `Name` precisa ser único, `Owner`/`Parent` são estruturais pro ciclo de vida, `OnClick` é atribuído diretamente a um campo tipado em vez de passar por RTTI) em vez de propriedades de apresentação, então defaultá-las silenciosamente teria mais chance de causar dano que conveniência - tentar isso especificamente para `Parent` levantaria um erro em tempo de execução, já que não é uma propriedade `published` via RTTI.
 |`IsPropSet` *(em `TControlBuilderBase`, não no creator)*||Não é método de `TControlCreator` - é a checagem única que o `ApplyDefaultProps` por trás do `SetDefaultProp` usa pra decidir "essa propriedade já foi setada no builder deste controle, de qualquer jeito" (um método tipado dedicado tipo `WithHeight`, ou uma chamada genérica `WithProp`). Implementada de propósito na própria classe do builder (que é dona dos campos tipados), não numa lista externa hardcoded, pra que quem adicionar um novo campo tipado dedicado a `TControlBuilderBase` no futuro atualize isso no mesmo lugar.
 |`UnsetDefaultProps(AClass: TClass)`|`TControlCreator`|Remove todo default registrado para `AClass` (casamento exato, não por herança) no level corrente.
+|`SetDefaultHeight(AHeight: Single)`|`TControlCreator`|`SetDefaultProp(TControl, 'Height', AHeight)`: todo controle adicionado neste level e nos sub-levels recebe essa altura, a menos que o builder defina uma (`WithHeight`, `WithProp`) ou que um default para uma classe mais próxima vença. Num grid, é a altura com que o controle é posto na célula quando o grid não estica na vertical e o builder não tem altura. Uma segunda chamada substitui a primeira.
+|`SetDefaultWidth(AWidth: Single)`|`TControlCreator`|Igual ao `SetDefaultHeight`, para a largura.
+|`SetDefaultWidthAndHeight(AWidth, AHeight: Single)`|`TControlCreator`|`SetDefaultWidth` e `SetDefaultHeight` numa chamada só.
+|`UnsetDefaultHeight` / `UnsetDefaultWidth` / `UnsetDefaultWidthAndHeight`|`TControlCreator`|Removem o que `SetDefaultHeight`/`SetDefaultWidth` registraram neste level.
+|`UnsetDefaultProp(AClass: TClass; const APropName: string)`|`TControlCreator`|Remove o default de uma propriedade registrado exatamente para `AClass`, mantendo os outros defaults dela.
 |`GridInit(ARows, ACols: Integer)`|`TControlCreator`|Inicia o modo Grid informando o numero de linhas e colunas. Internamente é feito uma chamada a `.SubLevel`; o tamanho padrão de controle (`SetControlHeight`/`SetControlWidth`) do level em que é chamado vale também dentro do grid.
 |`GridFinish`|`TControlCreator`|Sai do modo Grid. Internamente é feito uma chamada a `.SuperLevel`. O que for adicionado em seguida no level externo (também depois de um `Break`/`BreakLine`/`BreakColumn`) começa depois das células ocupadas do grid, não só depois dos seus controles.
 |`GridCellSpan(ACellSpan: Integer)`|`TControlCreator`|Expande o tamanho da célula corrente para ocupar mais de uma célula. Leva em consideração a direção atual definida em `.SetDirection`.
@@ -841,8 +851,8 @@ TControlCreator foi desenhada para facilitar a criação de controles visuais e 
 |`BreakColumn`|`TControlCreator`|Move a posição do Left Corrente para uma coluna à direita enquanto Top Corrente volta para o Top Inicial.
 |`BreakLine(AIncTop: Single)`|`TControlCreator`|Mesmo que `.BreakLine` mas incrementando o Top
 |`BreakColumn(AIncLeft: Single)`|`TControlCreator`|Mesmo que `.BreakColumn` mas incrementando o Left
-|`Break`|`TControlCreator`|Chama `.BreakLine` quando a direção do level corrente é `cpdHorizontal` (o padrão) e `.BreakColumn` quando é `cpdVertical`. Ou seja, depois de `SetDirection(cpdVertical)` um `Break` começa uma nova coluna **à direita**, e não uma linha nova abaixo. Para ir sempre para uma linha nova abaixo, qualquer que seja a direção, chame `.BreakLine`.
-|`Break(AIncTopOrLeft: Single)`|`TControlCreator`|Mesmo que `.Break` mas incrementando Top ou Left.
+|`Break` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `.BreakLine` ou `.BreakColumn`. Chama `.BreakLine` quando a direção do level corrente é `cpdHorizontal` (o padrão) e `.BreakColumn` quando é `cpdVertical`; depois de `SetDirection(cpdVertical)` começa uma nova coluna à direita.
+|`Break(AIncTopOrLeft: Single)` ⚠️ *deprecated*|`TControlCreator`|Deprecated desde a 0.9, sai na 1.0: use `.BreakLine(AIncTop)` ou `.BreakColumn(AIncLeft)`. Igual ao `.Break`, incrementando Top ou Left.
 |`Add(AControlBuilder: TControlBuilder)`|`TControlCreator`|Adiciona um novo controle através de um objeto `TControlBuilder`.
 |`Add<TBuild: class>(AControlBuilder: IControlBuilder<TBuild>)`|`TControlCreator`|Overload genérico do anterior - aceita qualquer builder que implemente `IControlBuilder<TBuild>`, não só `TControlBuilder`. Também disponível com um parâmetro extra `const AGroups: array of string` pra já adicionar o controle a um ou mais grupos.
 |⚠️ O tamanho vai no builder|`TControlCreator`|O `Add` posiciona o controle e move o cursor para depois dele logo após construí-lo, a partir do tamanho que ele tem nesse momento. Tudo o que muda esse tamanho (`Caption` de um label com auto-size, `Width`, `Height`, a fonte...) precisa ser definido no builder (`WithCaption`, `WithWidth`, `WithProp`...) ou no callback de setup dele, que roda durante o build. Definido pela variável do `out Reference` depois do `Add`, não move o que vem depois, que acaba sobrepondo o controle.

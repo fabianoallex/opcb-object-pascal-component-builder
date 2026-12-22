@@ -20,7 +20,7 @@
     </CompilerOptions>
     <Description Value="OPCB - Object Pascal Component Builder: builds and lays out LCL controls, components and menus at runtime with a fluent API, no .lfm needed. Also builds on Delphi (VCL, FMX) from the same sources, through the search path."/>
     <License Value="Apache License 2.0"/>
-    <Version Minor="3"/>
+    <Version Minor="9"/>
     <Files>
       <Item>
         <Filename Value="..\src\opcb.optionals.pas"/>
