@@ -55,6 +55,7 @@ begin
     AssertNotNull('Obj não deveria ser nil', Obj);
   finally
     Obj.Free;
+    Builder.Free;
   end;
 end;
 
@@ -73,6 +74,7 @@ begin
       TOpenDialog, Obj.ClassType);
   finally
     Obj.Free;
+    Builder.Free;
   end;
 end;
 
@@ -90,6 +92,7 @@ begin
     AssertEquals('Propriedade Name de Obj diferente da esperada', 'MyOpenDialog', Obj.Name);
   finally
     Obj.Free;
+    Builder.Free;
   end;
 end;
 
@@ -107,6 +110,7 @@ begin
     AssertEquals('Propriedade DefaultExt de Obj diferente da esperada', '.exe', Obj.DefaultExt);
   finally
     Obj.Free;
+    Builder.Free;
   end;
 end;
 
@@ -137,6 +141,7 @@ begin
     );
   finally
     Obj.Free;
+    Builder.Free;
   end;
 end;
 
@@ -155,6 +160,7 @@ begin
     AssertEquals('Nome do item diferente do esperado', 'MyMenuItem', Item.Name);
   finally
     Item.Free;
+    Builder.Free;
   end;
 end;
 
