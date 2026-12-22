@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.0 - unreleased
+## v0.3.0 - 2026-12-22
 
 Infrastructure for the road to 1.0: nothing in the public API changes.
 
