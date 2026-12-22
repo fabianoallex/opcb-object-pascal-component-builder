@@ -1,0 +1,2 @@
+# Shell scripts run on Linux (CI): keep LF even on a Windows checkout.
+*.sh text eol=lf

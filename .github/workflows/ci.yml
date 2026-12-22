@@ -1,0 +1,42 @@
+# Lazarus/LCL side only: Delphi Community Edition can't build headless, so the
+# DUnitX suite (tests/Delphi/VCL) is still run by hand in the IDE.
+name: Lazarus Linux
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lazarus-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ubuntu 24.04: Lazarus 3.0 on FPC 3.2.2, LCL on GTK2. xvfb gives the
+      # LCL a display, since some tests need a real window handle.
+      - name: Install Lazarus
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq lazarus xvfb xauth
+          fpc -iV
+          lazbuild --version
+
+      - name: FPCUnit suite, failing on leaks (heaptrc)
+        run: xvfb-run -a tests/Lazarus/run-tests.sh
+
+      - name: Build the package and the GUI test runner
+        run: |
+          lazbuild packages/opcb_pkg.lpk
+          lazbuild tests/Lazarus/ControlBuilder/fpcunitproject1.lpi
+
+      - name: Build the Lazarus examples
+        run: |
+          set -e
+          find examples -name '*.lpi' | sort | while read -r lpi; do
+            echo "::group::$lpi"
+            lazbuild "$lpi"
+            echo "::endgroup::"
+          done
