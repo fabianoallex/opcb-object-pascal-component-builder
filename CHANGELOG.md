@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.9.0 - unreleased
+## v0.9.0 - 2026-12-22
 
 The bridge to 1.0: everything 1.0 removes is now `deprecated`, next to what
 replaces it. Code that builds on 0.3 builds on 0.9, with warnings that name
